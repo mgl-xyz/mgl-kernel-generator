@@ -1,0 +1,7 @@
+Direct Output: 直接给出结论与命令，少铺垫。
+
+本仓库为 mgl-kernel 代码生成器 Go 独立实现；修改时保持与 Java kernel-module-generator 的 API 路径、SQLite 表结构、vm 模板输出一致。
+
+Pre-coding: 改代码前先读 `.cursor/rules/guidelines.mdc`。
+
+Entity IDs: HTTP JSON 中 tableId/columnId 等雪花 ID 以 string 输出（对齐 kernel-ui）。

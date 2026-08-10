@@ -1,0 +1,63 @@
+import request from '@/utils/request';
+import { AxiosPromise } from 'axios';
+import { {{.BusinessNameCap}}VO, {{.BusinessNameCap}}Form, {{.BusinessNameCap}}Query } from '@/api/{{.FrontendRelDir}}/types';
+
+/**
+ * 查询{{.FunctionName}}列表
+ * @param query
+ * @returns {*}
+ */
+
+export const list{{.BusinessNameCap}} = (query?: {{.BusinessNameCap}}Query) => {
+  return request<{{.BusinessNameCap}}VO>({
+    url: '/{{.ModuleName}}/{{.API}}/list',
+    method: 'get',
+    params: query
+  });
+};
+
+/**
+ * 查询{{.FunctionName}}详细
+ * @param {{.PkColumn.JavaField}}
+ */
+export const get{{.BusinessNameCap}} = ({{.PkColumn.JavaField}}: string | number) => {
+  return request<{{.BusinessNameCap}}VO>({
+    url: '/{{.ModuleName}}/{{.API}}/' + {{.PkColumn.JavaField}},
+    method: 'get'
+  });
+};
+
+/**
+ * 新增{{.FunctionName}}
+ * @param data
+ */
+export const add{{.BusinessNameCap}} = (data: {{.BusinessNameCap}}Form) => {
+  return request({
+    url: '/{{.ModuleName}}/{{.API}}',
+    method: 'post',
+    data: data
+  });
+};
+
+/**
+ * 修改{{.FunctionName}}
+ * @param data
+ */
+export const update{{.BusinessNameCap}} = (data: {{.BusinessNameCap}}Form) => {
+  return request({
+    url: '/{{.ModuleName}}/{{.API}}',
+    method: 'put',
+    data: data
+  });
+};
+
+/**
+ * 删除{{.FunctionName}}
+ * @param {{.PkColumn.JavaField}}
+ */
+export const del{{.BusinessNameCap}} = ({{.PkColumn.JavaField}}: string | number | Array<string | number>) => {
+  return request({
+    url: '/{{.ModuleName}}/{{.API}}/' + {{.PkColumn.JavaField}},
+    method: 'delete'
+  });
+};

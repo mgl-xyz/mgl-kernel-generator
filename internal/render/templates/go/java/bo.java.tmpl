@@ -1,0 +1,44 @@
+package {{.PackageName}}.domain.bo;
+
+import {{.PackageName}}.domain.{{.ClassName}};
+import tech.mgl.boot.common.validate.AddGroup;
+import pub.mgl.kernel.core.validate.EditGroup;
+import pub.mgl.kernel.mybatis.core.domain.BaseEntity;
+import io.github.linpeilie.annotations.AutoMapper;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import jakarta.validation.constraints.*;
+{{- range .ImportList }}
+import {{.}};
+{{- end }}
+
+/**
+ * {{.FunctionName}}业务对象 {{.TableName}}
+ *
+ * @author hotpot i@mgl.ee 1741312482067
+ * @date {{.Datetime}}
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+@AutoMapper(target = {{.ClassName}}.class, reverseConvertGenerate = false)
+public class {{.ClassName}}Bo extends BaseEntity {
+
+{{range .Columns}}
+{{if and (not (isSuperColumn $.Table .JavaField)) (or .Query .Insert .Edit) }}
+    /**
+     * {{.ColumnComment}}
+     */
+{{- $group := validationGroups . -}}
+{{- if .Required }}
+{{- if eq .JavaType "String" }}
+    @NotBlank(message = "{{.ColumnComment}}不能为空", groups = { {{$group}} })
+{{- else }}
+    @NotNull(message = "{{.ColumnComment}}不能为空", groups = { {{$group}} })
+{{- end }}
+{{- end }}
+    private {{.JavaType}} {{.JavaField}};
+
+{{end}}
+{{end}}
+
+}

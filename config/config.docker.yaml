@@ -1,0 +1,12 @@
+# Default config inside the Docker image (mount /data for persistent SQLite)
+author: ""
+packageName: pub.mgl.system
+autoRemovePre: false
+tablePrefix: sys_
+
+server:
+  addr: ":8090"
+  apiKey: ""
+
+store:
+  sqlitePath: /data/generator.db

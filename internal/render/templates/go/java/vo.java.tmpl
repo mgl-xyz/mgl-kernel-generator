@@ -1,0 +1,61 @@
+package {{.PackageName}}.domain.vo;
+
+{{- range .ImportList }}
+import {{.}};
+{{- end }}
+import {{.PackageName}}.domain.{{.ClassName}};
+import cn.idev.excel.annotation.ExcelIgnoreUnannotated;
+import cn.idev.excel.annotation.ExcelProperty;
+import pub.mgl.kernel.excel.annotation.ExcelDictFormat;
+import pub.mgl.kernel.excel.convert.ExcelDictConvert;
+import io.github.linpeilie.annotations.AutoMapper;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
+
+
+/**
+ * {{.FunctionName}}视图对象 {{.TableName}}
+ *
+ * @author hotpot i@mgl.ee 1741312482067
+ * @date {{.Datetime}}
+ */
+@Data
+@ExcelIgnoreUnannotated
+@AutoMapper(target = {{.ClassName}}.class)
+public class {{.ClassName}}Vo implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+{{range .Columns}}
+{{if .List }}
+    /**
+     * {{.ColumnComment}}
+     */
+{{- $parentheseIndex := parenIndex .ColumnComment -}}
+{{- $comment := excelCommentLabel .ColumnComment $parentheseIndex -}}
+{{- $comment = sanitizeExcelComment $comment -}}
+{{- if and .DictType (ne .DictType "") }}
+    @ExcelProperty(value = "{{$comment}}", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "{{.DictType}}")
+{{- else if ne $parentheseIndex -1 }}
+    @ExcelProperty(value = "{{$comment}}", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(readConverterExp = "{{.ReadConverterExp}}")
+{{- else }}
+    @ExcelProperty(value = "{{$comment}}")
+{{- end }}
+    private {{.JavaType}} {{.JavaField}};
+
+{{- if eq .HTMLType "imageUpload" }}
+    /**
+     * {{.ColumnComment}}Url
+     */
+    @Translation(type = TransConstant.OSS_ID_TO_URL, mapper = "{{.JavaField}}")
+    private String {{.JavaField}}Url;
+{{- end }}
+{{end}}
+{{end}}
+
+}

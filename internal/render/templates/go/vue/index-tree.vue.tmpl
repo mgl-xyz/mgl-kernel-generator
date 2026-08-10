@@ -1,0 +1,480 @@
+<template>
+  <div class="p-2">
+    <transition :enter-active-class="proxy?.animate.searchAnimate.enter" :leave-active-class="proxy?.animate.searchAnimate.leave">
+      <div v-show="showSearch" class="mb-[10px]">
+        <el-card shadow="hover">
+          <el-form ref="queryFormRef" :model="queryParams" :inline="true">
+{{range $index, $column := .Columns}}
+{{if $column.Query}}
+{{$dictType := $column.DictType}}
+{{$AttrName := capJavaField $column.JavaField}}
+{{$parentheseIndex := parenIndex $column.ColumnComment}}
+{{$comment := excelCommentLabel $column.ColumnComment $parentheseIndex}}
+{{if or (eq $column.HTMLType "input") (eq $column.HTMLType "textarea")}}
+            <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+              <el-input v-model="queryParams.{{$column.JavaField}}" placeholder="请输入{{$comment}}" clearable @keyup.enter="handleQuery" />
+            </el-form-item>
+{{else if and (or (eq $column.HTMLType "select") (eq $column.HTMLType "radio")) (ne $dictType "")}}
+            <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+              <el-select v-model="queryParams.{{$column.JavaField}}" placeholder="请选择{{$comment}}" clearable>
+                <el-option v-for="dict in {{$dictType}}" :key="dict.value" :label="dict.label" :value="dict.value"/>
+              </el-select>
+            </el-form-item>
+{{else if and (or (eq $column.HTMLType "select") (eq $column.HTMLType "radio")) $dictType}}
+            <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+              <el-select v-model="queryParams.{{$column.JavaField}}" placeholder="请选择{{$comment}}" clearable>
+                <el-option label="请选择字典生成" value="" />
+              </el-select>
+            </el-form-item>
+{{else if and (eq $column.HTMLType "datetime") (ne $column.QueryType "BETWEEN")}}
+            <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+              <el-date-picker clearable
+                v-model="queryParams.{{$column.JavaField}}"
+                type="date"
+                value-format="YYYY-MM-DD"
+                placeholder="选择{{$comment}}"
+              />
+            </el-form-item>
+{{else if and (eq $column.HTMLType "datetime") (eq $column.QueryType "BETWEEN")}}
+            <el-form-item label="{{$comment}}" style="width: 308px">
+              <el-date-picker
+                v-model="dateRange{{$AttrName}}"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                type="daterange"
+                range-separator="-"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
+              />
+            </el-form-item>
+{{end}}
+{{end}}
+{{end}}
+            <el-form-item>
+              <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+              <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            </el-form-item>
+          </el-form>
+        </el-card>
+      </div>
+    </transition>
+
+    <el-card shadow="never">
+      <template #header>
+        <el-row :gutter="10" class="mb8">
+          <el-col :span="1.5">
+            <el-button type="primary" plain icon="Plus" @click="handleAdd()" v-hasPermi="['{{.ModuleName}}:{{.BusinessName}}:add']">新增</el-button>
+          </el-col>
+          <el-col :span="1.5">
+            <el-button type="info" plain icon="Sort" @click="handleToggleExpandAll">展开/折叠</el-button>
+          </el-col>
+          <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+        </el-row>
+      </template>
+      <el-table
+        ref="{{.BusinessName}}TableRef"
+        v-loading="loading"
+        :data="{{.BusinessName}}List"
+        row-key="{{.TreeCode}}"
+        :default-expand-all="isExpandAll"
+        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+      >
+{{range $index, $column := .Columns}}
+
+{{$parentheseIndex := parenIndex $column.ColumnComment}}
+{{$comment := excelCommentLabel $column.ColumnComment $parentheseIndex}}
+{{if $column.Pk}}
+{{else if and $column.List (eq $column.HTMLType "datetime")}}
+        <el-table-column label="{{$comment}}" align="center" prop="{{$column.JavaField}}" width="180">
+          <template #default="scope">
+            <span>{{"{{"}} parseTime(scope.row.{{$column.JavaField}}, '{y}-{m}-{d}') {{"}}"}}</span>
+          </template>
+        </el-table-column>
+{{else if and $column.List (eq $column.HTMLType "imageUpload")}}
+        <el-table-column label="{{$comment}}" align="center" prop="{{$column.JavaField}}Url" width="100">
+          <template #default="scope">
+            <image-preview :src="scope.row.{{$column.JavaField}}Url" :width="50" :height="50"/>
+          </template>
+        </el-table-column>
+{{else if and $column.List $column.DictType (ne $column.DictType "")}}
+        <el-table-column label="{{$comment}}" align="center" prop="{{$column.JavaField}}">
+          <template #default="scope">
+{{if eq $column.HTMLType "checkbox"}}
+            <dict-tag :options="{{$column.DictType}}" :value="scope.row.{{$column.JavaField}} ? scope.row.{{$column.JavaField}}.split(',') : []"/>
+{{else}}
+            <dict-tag :options="{{$column.DictType}}" :value="scope.row.{{$column.JavaField}}"/>
+{{end}}
+          </template>
+        </el-table-column>
+{{else if and $column.List (ne $column.JavaField "")}}
+{{if eq $index 0}}
+        <el-table-column label="{{$comment}}" prop="{{$column.JavaField}}" />
+{{else}}
+        <el-table-column label="{{$comment}}" align="center" prop="{{$column.JavaField}}" />
+{{end}}
+{{end}}
+{{end}}
+        <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
+          <template #default="scope">
+            <el-tooltip content="修改" placement="top">
+              <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['{{.ModuleName}}:{{.BusinessName}}:edit']" />
+            </el-tooltip>
+            <el-tooltip content="新增" placement="top">
+              <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row)" v-hasPermi="['{{.ModuleName}}:{{.BusinessName}}:add']" />
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['{{.ModuleName}}:{{.BusinessName}}:remove']" />
+            </el-tooltip>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+    <!-- 添加或修改{{.FunctionName}}对话框 -->
+    <el-dialog :title="dialog.title" v-model="dialog.visible" width="500px" append-to-body>
+      <el-form ref="{{.BusinessName}}FormRef" :model="form" :rules="rules" label-width="80px">
+{{range $index, $column := .Columns}}
+{{if and (or $column.Insert $column.Edit) (not $column.Pk)}}
+{{$parentheseIndex := parenIndex $column.ColumnComment}}
+{{$comment := excelCommentLabel $column.ColumnComment $parentheseIndex}}
+{{$dictType := $column.DictType}}
+{{if and (ne $.TreeParentCode "") (eq $column.JavaField $.TreeParentCode)}}
+        <el-form-item label="{{$comment}}" prop="{{.TreeParentCode}}">
+          <el-tree-select
+            v-model="form.{{.TreeParentCode}}"
+            :data="{{.BusinessName}}Options"
+            :props="{ value: '{{.TreeCode}}', label: '{{.TreeName}}', children: 'children' }"
+            value-key="{{.TreeCode}}"
+            placeholder="请选择{{$comment}}"
+            check-strictly
+          />
+        </el-form-item>
+{{else if eq $column.HTMLType "input"}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-input v-model="form.{{$column.JavaField}}" placeholder="请输入{{$comment}}" />
+        </el-form-item>
+{{else if eq $column.HTMLType "imageUpload"}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <image-upload v-model="form.{{$column.JavaField}}"/>
+        </el-form-item>
+{{else if eq $column.HTMLType "fileUpload"}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <file-upload v-model="form.{{$column.JavaField}}"/>
+        </el-form-item>
+{{else if eq $column.HTMLType "editor"}}
+        <el-form-item label="{{$comment}}">
+          <editor v-model="form.{{$column.JavaField}}" :min-height="192"/>
+        </el-form-item>
+{{else if and (eq $column.HTMLType "select") (ne $dictType "")}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-select v-model="form.{{$column.JavaField}}" placeholder="请选择{{$comment}}">
+            <el-option
+              v-for="dict in {{$dictType}}"
+              :key="dict.value"
+              :label="dict.label"
+{{if or (eq $column.JavaType "Integer") (eq $column.JavaType "Long")}}
+              :value="parseInt(dict.value)"
+{{else}}
+              :value="dict.value"
+{{end}}
+            ></el-option>
+          </el-select>
+        </el-form-item>
+{{else if and (eq $column.HTMLType "select") $dictType}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-select v-model="form.{{$column.JavaField}}" placeholder="请选择{{$comment}}">
+            <el-option label="请选择字典生成" value="" />
+          </el-select>
+        </el-form-item>
+{{else if and (eq $column.HTMLType "checkbox") (ne $dictType "")}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-checkbox-group v-model="form.{{$column.JavaField}}">
+            <el-checkbox
+              v-for="dict in {{$dictType}}"
+              :key="dict.value"
+              :label="dict.value">
+              {{"{{"}}dict.label{{"}}"}}
+            </el-checkbox>
+          </el-checkbox-group>
+        </el-form-item>
+{{else if and (eq $column.HTMLType "checkbox") $dictType}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-checkbox-group v-model="form.{{$column.JavaField}}">
+            <el-checkbox>请选择字典生成</el-checkbox>
+          </el-checkbox-group>
+        </el-form-item>
+{{else if and (eq $column.HTMLType "radio") (ne $dictType "")}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-radio-group v-model="form.{{$column.JavaField}}">
+            <el-radio
+              v-for="dict in {{$dictType}}"
+              :key="dict.value"
+{{if or (eq $column.JavaType "Integer") (eq $column.JavaType "Long")}}
+              :value="parseInt(dict.value)"
+{{else}}
+              :value="dict.value"
+{{end}}
+            >{{"{{"}}dict.label{{"}}"}}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+{{else if and (eq $column.HTMLType "radio") $dictType}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-radio-group v-model="form.{{$column.JavaField}}">
+            <el-radio value="1">请选择字典生成</el-radio>
+          </el-radio-group>
+        </el-form-item>
+{{else if eq $column.HTMLType "datetime"}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-date-picker clearable
+            v-model="form.{{$column.JavaField}}"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="选择{{$comment}}"
+          />
+        </el-form-item>
+{{else if eq $column.HTMLType "textarea"}}
+        <el-form-item label="{{$comment}}" prop="{{$column.JavaField}}">
+          <el-input v-model="form.{{$column.JavaField}}" type="textarea" placeholder="请输入内容" />
+        </el-form-item>
+{{end}}
+{{end}}
+{{end}}
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button :loading="buttonLoading" type="primary" @click="submitForm">确 定</el-button>
+          <el-button @click="cancel">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup name="{{.BusinessNameCap}}" lang="ts">
+import { list{{.BusinessNameCap}}, get{{.BusinessNameCap}}, del{{.BusinessNameCap}}, add{{.BusinessNameCap}}, update{{.BusinessNameCap}} } from "@/api/{{.FrontendRelDir}}";
+import { {{.BusinessNameCap}}VO, {{.BusinessNameCap}}Query, {{.BusinessNameCap}}Form } from '@/api/{{.FrontendRelDir}}/types';
+
+type {{.BusinessNameCap}}Option = {
+  {{.TreeCode}}: number;
+  {{.TreeName}}: string;
+  children?: {{.BusinessNameCap}}Option[];
+}
+
+const { proxy } = getCurrentInstance() as ComponentInternalInstance;;
+
+{{if ne .Dicts ""}}
+const { {{dictsNoSymbol .Dicts}} } = toRefs<any>(proxy?.useDict({{.Dicts}}));
+{{end}}
+
+const {{.BusinessName}}List = ref<{{.BusinessNameCap}}VO[]>([]);
+const {{.BusinessName}}Options = ref<{{.BusinessNameCap}}Option[]>([]);
+const buttonLoading = ref(false);
+const showSearch = ref(true);
+const isExpandAll = ref(true);
+const loading = ref(false);
+
+const queryFormRef = ref<ElFormInstance>();
+const {{.BusinessName}}FormRef = ref<ElFormInstance>();
+const {{.BusinessName}}TableRef = ref<ElTableInstance>()
+
+const dialog = reactive<DialogOption>({
+    visible: false,
+    title: ''
+});
+
+{{range $index, $column := .Columns}}
+{{if and (eq $column.HTMLType "datetime") (eq $column.QueryType "BETWEEN")}}
+{{$AttrName := capJavaField $column.JavaField}}
+const dateRange{{$AttrName}} = ref<[DateModelType, DateModelType]>(['', '']);
+{{end}}
+{{end}}
+
+const initFormData: {{.BusinessNameCap}}Form = {
+{{range $index, $column := .Columns}}
+{{if or $column.Insert $column.Edit}}
+{{if eq $column.HTMLType "checkbox"}}
+    {{$column.JavaField}}: []{{if not (lastColumn $.Columns $index)}},{{end}}
+{{else}}
+    {{$column.JavaField}}: undefined{{if not (lastColumn $.Columns $index)}},{{end}}
+{{end}}
+{{end}}
+{{end}}
+}
+
+const data = reactive<PageData<{{.BusinessNameCap}}Form, {{.BusinessNameCap}}Query>>({
+  form: {...initFormData},
+  queryParams: {
+{{range $index, $column := .Columns}}
+{{if $column.Query}}
+{{if or (ne $column.HTMLType "datetime") (ne $column.QueryType "BETWEEN")}}
+    {{$column.JavaField}}: undefined,
+{{end}}
+{{end}}
+{{end}}
+    params: {
+{{range $index, $column := .Columns}}
+{{if $column.Query}}
+{{if and (eq $column.HTMLType "datetime") (eq $column.QueryType "BETWEEN")}}
+      {{$column.JavaField}}: undefined{{if not (lastColumn $.Columns $index)}},{{end}}
+{{end}}
+{{end}}
+{{end}}
+    }
+  },
+  rules: {
+{{range $index, $column := .Columns}}
+{{if or $column.Insert $column.Edit}}
+{{if $column.Required}}
+{{$parentheseIndex := parenIndex $column.ColumnComment}}
+{{$comment := excelCommentLabel $column.ColumnComment $parentheseIndex}}
+    {{$column.JavaField}}: [
+      { required: true, message: "{{$comment}}不能为空", trigger: {{if or (eq $column.HTMLType "select") (eq $column.HTMLType "radio")}}"change"{{else}}"blur"{{end}} }
+    ]{{if not (lastColumn $.Columns $index)}},{{end}}
+{{end}}
+{{end}}
+{{end}}
+  }
+});
+
+const { queryParams, form, rules } = toRefs(data);
+
+/** 查询{{.FunctionName}}列表 */
+const getList = async () => {
+  loading.value = true;
+{{range $index, $column := .Columns}}
+{{if and (eq $column.HTMLType "datetime") (eq $column.QueryType "BETWEEN")}}
+  queryParams.value.params = {};
+{{break}}
+{{end}}
+{{end}}
+{{range $index, $column := .Columns}}
+{{if and (eq $column.HTMLType "datetime") (eq $column.QueryType "BETWEEN")}}
+{{$AttrName := capJavaField $column.JavaField}}
+  proxy?.addDateRange(queryParams.value, dateRange{{$AttrName}}.value, '{{$AttrName}}');
+{{end}}
+{{end}}
+  const res = await list{{.BusinessNameCap}}(queryParams.value);
+  const data = proxy?.handleTree<{{.BusinessNameCap}}VO>(res.data, "{{.TreeCode}}", "{{.TreeParentCode}}");
+  if (data) {
+    {{.BusinessName}}List.value = data;
+    loading.value = false;
+  }
+}
+
+/** 查询{{.FunctionName}}下拉树结构 */
+const getTreeselect = async () => {
+  const res = await list{{.BusinessNameCap}}();
+  {{.BusinessName}}Options.value = [];
+  const data: {{.BusinessNameCap}}Option = { {{.TreeCode}}: 0, {{.TreeName}}: '顶级节点', children: [] };
+  data.children = proxy?.handleTree<{{.BusinessNameCap}}Option>(res.data, "{{.TreeCode}}", "{{.TreeParentCode}}");
+  {{.BusinessName}}Options.value.push(data);
+}
+
+// 取消按钮
+const cancel = () => {
+  reset();
+  dialog.visible = false;
+}
+
+// 表单重置
+const reset = () => {
+  form.value = {...initFormData}
+  {{.BusinessName}}FormRef.value?.resetFields();
+}
+
+/** 搜索按钮操作 */
+const handleQuery = () => {
+  getList();
+}
+
+/** 重置按钮操作 */
+const resetQuery = () => {
+{{range $index, $column := .Columns}}
+{{if and (eq $column.HTMLType "datetime") (eq $column.QueryType "BETWEEN")}}
+{{$AttrName := capJavaField $column.JavaField}}
+  dateRange{{$AttrName}}.value = ['', ''];
+{{end}}
+{{end}}
+  queryFormRef.value?.resetFields();
+  handleQuery();
+}
+
+/** 新增按钮操作 */
+const handleAdd = (row?: {{.BusinessNameCap}}VO) => {
+  reset();
+  getTreeselect();
+  if (row != null && row.{{.TreeCode}}) {
+    form.value.{{.TreeParentCode}} = row.{{.TreeCode}};
+  } else {
+    form.value.{{.TreeParentCode}} = 0;
+  }
+  dialog.visible = true;
+  dialog.title = "添加{{.FunctionName}}";
+}
+
+/** 展开/折叠操作 */
+const handleToggleExpandAll = () => {
+  isExpandAll.value = !isExpandAll.value;
+  toggleExpandAll({{.BusinessName}}List.value, isExpandAll.value)
+}
+
+/** 展开/折叠操作 */
+const toggleExpandAll = (data: {{.BusinessNameCap}}VO[], status: boolean) => {
+  data.forEach((item) => {
+    {{.BusinessName}}TableRef.value?.toggleRowExpansion(item, status)
+    if (item.children && item.children.length > 0) toggleExpandAll(item.children, status)
+  })
+}
+
+/** 修改按钮操作 */
+const handleUpdate = async (row: {{.BusinessNameCap}}VO) => {
+  reset();
+  await getTreeselect();
+  if (row != null) {
+    form.value.{{.TreeParentCode}} = row.{{.TreeParentCode}};
+  }
+  const res = await get{{.BusinessNameCap}}(row.{{.PkColumn.JavaField}});
+  Object.assign(form.value, res.data);
+{{range $index, $column := .Columns}}
+  {{if eq $column.HTMLType "checkbox"}}
+  form.value.{{$column.JavaField}} = form.value.{{$column.JavaField}}.split(",");
+  {{end}}
+{{end}}
+  dialog.visible = true;
+  dialog.title = "修改{{.FunctionName}}";
+}
+
+/** 提交按钮 */
+const submitForm = () => {
+  {{.BusinessName}}FormRef.value?.validate(async (valid: boolean) => {
+    if (valid) {
+      buttonLoading.value = true;
+{{range $index, $column := .Columns}}
+{{if eq $column.HTMLType "checkbox"}}
+      form.value.{{$column.JavaField}} = form.value.{{$column.JavaField}}.join(",");
+{{end}}
+{{end}}
+      if (form.value.{{.PkColumn.JavaField}}) {
+        await update{{.BusinessNameCap}}(form.value).finally(() => buttonLoading.value = false);
+      } else {
+        await add{{.BusinessNameCap}}(form.value).finally(() => buttonLoading.value = false);
+      }
+      proxy?.$modal.msgSuccess("操作成功");
+      dialog.visible = false;
+      getList();
+    }
+  });
+}
+
+/** 删除按钮操作 */
+const handleDelete = async (row: {{.BusinessNameCap}}VO) => {
+  await proxy?.$modal.confirm('是否确认删除{{.FunctionName}}编号为"' + row.{{.PkColumn.JavaField}} + '"的数据项？');
+  loading.value = true;
+  await del{{.BusinessNameCap}}(row.{{.PkColumn.JavaField}}).finally(() => loading.value = false);
+  await getList();
+  proxy?.$modal.msgSuccess("删除成功");
+}
+
+onMounted(() => {
+  getList();
+});
+</script>

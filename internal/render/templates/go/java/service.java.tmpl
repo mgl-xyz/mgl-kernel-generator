@@ -1,0 +1,72 @@
+package {{.PackageName}}.service;
+
+import {{.PackageName}}.domain.vo.{{.ClassName}}Vo;
+import {{.PackageName}}.domain.bo.{{.ClassName}}Bo;
+{{- if crud .Table }}
+import tech.mgl.boot.common.page.PageData;
+import pub.mgl.kernel.mybatis.core.page.PageQuery;
+{{- end }}
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * {{.FunctionName}}Service接口
+ *
+ * @author hotpot i@mgl.ee 1741312482067
+ * @date {{.Datetime}}
+ */
+public interface I{{.ClassName}}Service {
+
+    /**
+     * 查询{{.FunctionName}}
+     *
+     * @param {{.PkColumn.JavaField}} 主键
+     * @return {{.FunctionName}}
+     */
+    {{.ClassName}}Vo queryById({{.PkColumn.JavaType}} {{.PkColumn.JavaField}});
+
+{{- if crud .Table }}
+    /**
+     * 分页查询{{.FunctionName}}列表
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return {{.FunctionName}}分页列表
+     */
+    PageData<{{.ClassName}}Vo> queryPageList({{.ClassName}}Bo bo, PageQuery pageQuery);
+{{- end }}
+
+    /**
+     * 查询符合条件的{{.FunctionName}}列表
+     *
+     * @param bo 查询条件
+     * @return {{.FunctionName}}列表
+     */
+    List<{{.ClassName}}Vo> queryList({{.ClassName}}Bo bo);
+
+    /**
+     * 新增{{.FunctionName}}
+     *
+     * @param bo {{.FunctionName}}
+     * @return 是否新增成功
+     */
+    Boolean insertByBo({{.ClassName}}Bo bo);
+
+    /**
+     * 修改{{.FunctionName}}
+     *
+     * @param bo {{.FunctionName}}
+     * @return 是否修改成功
+     */
+    Boolean updateByBo({{.ClassName}}Bo bo);
+
+    /**
+     * 校验并批量删除{{.FunctionName}}信息
+     *
+     * @param ids     待删除的主键集合
+     * @param isValid 是否进行有效性校验
+     * @return 是否删除成功
+     */
+    Boolean deleteWithValidByIds(Collection<{{.PkColumn.JavaType}}> ids, Boolean isValid);
+}

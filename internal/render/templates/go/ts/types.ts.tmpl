@@ -1,0 +1,51 @@
+export interface {{.BusinessNameCap}}VO {
+{{range .Columns}}
+{{if .List}}
+  /**
+   * {{.ColumnComment}}
+   */
+  {{.JavaField}}: {{tsFieldType .}}
+{{if eq .HTMLType "imageUpload"}}
+  /**
+   * {{.ColumnComment}}Url
+   */
+  {{.JavaField}}Url: string;
+{{end}}
+{{end}}
+{{end}}
+{{if tree .Table}}
+    /**
+     * 子对象
+     */
+    children: {{.BusinessNameCap}}VO[];
+{{end}}
+}
+
+export interface {{.BusinessNameCap}}Form extends BaseEntity {
+{{range .Columns}}
+{{if or .Insert .Edit}}
+  /**
+   * {{.ColumnComment}}
+   */
+  {{.JavaField}}?: {{tsFieldType .}}
+{{end}}
+{{end}}
+}
+
+export interface {{.BusinessNameCap}}Query {{if not .TreeCode}}extends PageQuery {{end}}{
+
+{{range .Columns}}
+{{if .Query}}
+  /**
+   * {{.ColumnComment}}
+   */
+  {{.JavaField}}?: {{tsFieldType .}}
+{{end}}
+{{end}}
+    /**
+     * 日期范围参数
+     */
+    params?: any;
+}
+
+

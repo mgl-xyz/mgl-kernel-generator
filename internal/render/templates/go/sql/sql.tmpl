@@ -1,0 +1,19 @@
+-- 菜单 SQL
+insert into s_menu (id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_dept, create_by, create_time, update_by, update_time, remark)
+values({{menuID .Table 0}}, '{{.FunctionName}}', '{{.ParentMenuID}}', '1', '{{.BusinessName}}', '{{.FrontendRelDir}}/index', false, true, 'C', true, 1, '{{.PermissionPrefix}}:list', '#', 103, 1, sysdate(), null, null, '{{.FunctionName}}菜单');
+
+-- 按钮 SQL
+insert into s_menu (id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_dept, create_by, create_time, update_by, update_time, remark)
+values({{menuID .Table 1}}, '{{.FunctionName}}查询', {{menuID .Table 0}}, '1',  '#', '', false, true, 'F', true, 1, '{{.PermissionPrefix}}:query',        '#', 103, 1, sysdate(), null, null, '');
+
+insert into s_menu (id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_dept, create_by, create_time, update_by, update_time, remark)
+values({{menuID .Table 2}}, '{{.FunctionName}}新增', {{menuID .Table 0}}, '2',  '#', '', false, true, 'F', true, 1, '{{.PermissionPrefix}}:add',          '#', 103, 1, sysdate(), null, null, '');
+
+insert into s_menu (id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_dept, create_by, create_time, update_by, update_time, remark)
+values({{menuID .Table 3}}, '{{.FunctionName}}修改', {{menuID .Table 0}}, '3',  '#', '', false, true, 'F', true, 1, '{{.PermissionPrefix}}:edit',         '#', 103, 1, sysdate(), null, null, '');
+
+insert into s_menu (id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_dept, create_by, create_time, update_by, update_time, remark)
+values({{menuID .Table 4}}, '{{.FunctionName}}删除', {{menuID .Table 0}}, '4',  '#', '', false, true, 'F', true, 1, '{{.PermissionPrefix}}:remove',       '#', 103, 1, sysdate(), null, null, '');
+
+insert into s_menu (id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_dept, create_by, create_time, update_by, update_time, remark)
+values({{menuID .Table 5}}, '{{.FunctionName}}导出', {{menuID .Table 0}}, '5',  '#', '', false, true, 'F', true, 1, '{{.PermissionPrefix}}:export',       '#', 103, 1, sysdate(), null, null, '');

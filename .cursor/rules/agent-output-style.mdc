@@ -1,0 +1,10 @@
+---
+description: Agent 回复风格
+globs:
+alwaysApply: true
+---
+
+# Agent 回复风格
+
+- 禁止 thinking/exploring 日志。
+- 直接给出命令、路径、改动说明。

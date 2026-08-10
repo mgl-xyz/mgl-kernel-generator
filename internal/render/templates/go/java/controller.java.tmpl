@@ -1,0 +1,115 @@
+package {{.PackageName}}.controller;
+
+import java.util.List;
+
+import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.*;
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
+import pub.mgl.kernel.idempotent.annotation.RepeatSubmit;
+import pub.mgl.kernel.log.annotation.Log;
+import tech.mgl.boot.mvc.base.controller.BaseController;
+import pub.mgl.kernel.mybatis.core.page.PageQuery;
+
+import tech.mgl.boot.common.validate.AddGroup;
+import pub.mgl.kernel.core.validate.EditGroup;
+import pub.mgl.kernel.log.enums.BusinessType;
+import pub.mgl.kernel.excel.utils.ExcelUtil;
+import {{.PackageName}}.domain.vo.{{.ClassName}}Vo;
+import {{.PackageName}}.domain.bo.{{.ClassName}}Bo;
+import {{.PackageName}}.service.I{{.ClassName}}Service;
+{{- if crud .Table }}
+import tech.mgl.boot.common.page.PageData;
+{{- else if tree .Table }}
+{{- end }}
+
+/**
+ * {{.FunctionName}}
+ *
+ * @author hotpot i@mgl.ee 1741312482067
+ * @date {{.Datetime}}
+ */
+@Validated
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/{{.ModuleName}}/{{.API}}")
+public class {{.ClassName}}Controller extends BaseController {
+
+    private final I{{.ClassName}}Service {{.ClassNameLower}}Service;
+
+    /**
+     * 查询{{.FunctionName}}列表
+     */
+    @SaCheckPermission("{{.PermissionPrefix}}:list")
+    @GetMapping("/list")
+{{- if crud .Table }}
+    public PageData<{{.ClassName}}Vo> list({{.ClassName}}Bo bo, PageQuery pageQuery) {
+        return {{.ClassNameLower}}Service.queryPageList(bo, pageQuery);
+    }
+{{- else if tree .Table }}
+    public  List<{{.ClassName}}Vo> list({{.ClassName}}Bo bo) {
+        List<{{.ClassName}}Vo> list = {{.ClassNameLower}}Service.queryList(bo);
+        return list;
+    }
+{{- end }}
+
+    /**
+     * 导出{{.FunctionName}}列表
+     */
+    @SaCheckPermission("{{.PermissionPrefix}}:export")
+    @Log(title = "{{.FunctionName}}", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export({{.ClassName}}Bo bo, HttpServletResponse response) {
+        List<{{.ClassName}}Vo> list = {{.ClassNameLower}}Service.queryList(bo);
+        ExcelUtil.exportExcel(list, "{{.FunctionName}}", {{.ClassName}}Vo.class, response);
+    }
+
+    /**
+     * 获取{{.FunctionName}}详细信息
+     *
+     * @param {{.PkColumn.JavaField}} 主键
+     */
+    @SaCheckPermission("{{.PermissionPrefix}}:query")
+    @GetMapping("/{{.PkColumn.JavaField}}")
+    public  {{.ClassName}}Vo getInfo(@NotNull(message = "主键不能为空")
+                                     @PathVariable {{.PkColumn.JavaType}} {{.PkColumn.JavaField}}) {
+        return {{.ClassNameLower}}Service.queryById({{.PkColumn.JavaField}});
+    }
+
+    /**
+     * 新增{{.FunctionName}}
+     */
+    @SaCheckPermission("{{.PermissionPrefix}}:add")
+    @Log(title = "{{.FunctionName}}", businessType = BusinessType.INSERT)
+    @RepeatSubmit()
+    @PostMapping()
+    public  void add(@Validated(AddGroup.class) @RequestBody {{.ClassName}}Bo bo) {
+        {{.ClassNameLower}}Service.insertByBo(bo);
+    }
+
+    /**
+     * 修改{{.FunctionName}}
+     */
+    @SaCheckPermission("{{.PermissionPrefix}}:edit")
+    @Log(title = "{{.FunctionName}}", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PutMapping()
+    public  void edit(@Validated(EditGroup.class) @RequestBody {{.ClassName}}Bo bo) {
+        {{.ClassNameLower}}Service.updateByBo(bo);
+    }
+
+    /**
+     * 删除{{.FunctionName}}
+     *
+     * @param {{.PkColumn.JavaField}}s 主键串
+     */
+    @SaCheckPermission("{{.PermissionPrefix}}:remove")
+    @Log(title = "{{.FunctionName}}", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{{.PkColumn.JavaField}}s")
+    public  void remove(@NotEmpty(message = "主键不能为空")
+                          @PathVariable {{.PkColumn.JavaType}}[] {{.PkColumn.JavaField}}s) {
+        {{.ClassNameLower}}Service.deleteWithValidByIds(List.of({{.PkColumn.JavaField}}s), true);
+    }
+}

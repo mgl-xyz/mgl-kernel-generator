@@ -1,0 +1,133 @@
+package {{.PackageName}}.service.impl;
+
+import pub.mgl.kernel.core.utils.MapstructUtils;
+import pub.mgl.kernel.core.utils.StringUtils;
+{{- if crud .Table }}
+import pub.mgl.kernel.mybatis.core.page.PageDataBuilder;
+import tech.mgl.boot.common.page.PageData;
+import pub.mgl.kernel.mybatis.core.page.PageQuery;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+{{- end }}
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import {{.PackageName}}.domain.bo.{{.ClassName}}Bo;
+import {{.PackageName}}.domain.vo.{{.ClassName}}Vo;
+import {{.PackageName}}.domain.{{.ClassName}};
+import {{.PackageName}}.mapper.{{.ClassName}}Mapper;
+import {{.PackageName}}.service.I{{.ClassName}}Service;
+import java.util.List;
+import java.util.Map;
+import java.util.Collection;
+
+/**
+ * {{.FunctionName}}Service业务层处理
+ *
+ * @author hotpot i@mgl.ee 1741312482067
+ * @date {{.Datetime}}
+ */
+@RequiredArgsConstructor
+@Service
+public class {{.ClassName}}ServiceImpl implements I{{.ClassName}}Service {
+
+    private final {{.ClassName}}Mapper baseMapper;
+
+    /**
+     * 查询{{.FunctionName}}
+     *
+     * @param {{.PkColumn.JavaField}} 主键
+     * @return {{.FunctionName}}
+     */
+    @Override
+    public {{.ClassName}}Vo queryById({{.PkColumn.JavaType}} {{.PkColumn.JavaField}}){
+        return baseMapper.selectVoById({{.PkColumn.JavaField}});
+    }
+
+{{- if crud .Table }}
+    /**
+     * 分页查询{{.FunctionName}}列表
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return {{.FunctionName}}分页列表
+     */
+    @Override
+    public PageData<{{.ClassName}}Vo> queryPageList({{.ClassName}}Bo bo, PageQuery pageQuery) {
+        LambdaQueryWrapper<{{.ClassName}}> lqw = buildQueryWrapper(bo);
+        Page<{{.ClassName}}Vo> result = baseMapper.selectVoPage(pageQuery.build(), lqw);
+        return PageDataBuilder.buildPage(result);
+    }
+{{- end }}
+
+    /**
+     * 查询符合条件的{{.FunctionName}}列表
+     *
+     * @param bo 查询条件
+     * @return {{.FunctionName}}列表
+     */
+    @Override
+    public List<{{.ClassName}}Vo> queryList({{.ClassName}}Bo bo) {
+        LambdaQueryWrapper<{{.ClassName}}> lqw = buildQueryWrapper(bo);
+        return baseMapper.selectVoList(lqw);
+    }
+
+    private LambdaQueryWrapper<{{.ClassName}}> buildQueryWrapper({{.ClassName}}Bo bo) {
+        Map<String, Object> params = bo.getParams();
+        LambdaQueryWrapper<{{.ClassName}}> lqw = Wrappers.lambdaQuery();
+{{buildQueryWrapperLines .ClassName .Columns}}        return lqw;
+    }
+
+    /**
+     * 新增{{.FunctionName}}
+     *
+     * @param bo {{.FunctionName}}
+     * @return 是否新增成功
+     */
+    @Override
+    public Boolean insertByBo({{.ClassName}}Bo bo) {
+        {{.ClassName}} add = MapstructUtils.convert(bo, {{.ClassName}}.class);
+        validEntityBeforeSave(add);
+        boolean flag = baseMapper.insert(add) > 0;
+{{$pk := capJavaField .PkColumn.JavaField}}
+        if (flag) {
+            bo.set{{$pk}}(add.get{{$pk}}());
+        }
+        return flag;
+    }
+
+    /**
+     * 修改{{.FunctionName}}
+     *
+     * @param bo {{.FunctionName}}
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateByBo({{.ClassName}}Bo bo) {
+        {{.ClassName}} update = MapstructUtils.convert(bo, {{.ClassName}}.class);
+        validEntityBeforeSave(update);
+        return baseMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 保存前的数据校验
+     */
+    private void validEntityBeforeSave({{.ClassName}} entity){
+        //TODO 做一些数据校验,如唯一约束
+    }
+
+    /**
+     * 校验并批量删除{{.FunctionName}}信息
+     *
+     * @param ids     待删除的主键集合
+     * @param isValid 是否进行有效性校验
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteWithValidByIds(Collection<{{.PkColumn.JavaType}}> ids, Boolean isValid) {
+        if(isValid){
+            //TODO 做一些业务上的校验,判断是否需要校验
+        }
+        return baseMapper.deleteByIds(ids) > 0;
+    }
+}

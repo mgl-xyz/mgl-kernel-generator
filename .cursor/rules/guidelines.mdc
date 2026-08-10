@@ -1,0 +1,13 @@
+---
+description: mgl-kernel-generator 行为准则（简化版 guidelines）
+globs:
+alwaysApply: true
+---
+
+# guidelines
+
+- 最小改动：只动与任务相关的 Go 文件；模板从 Java `vm/` 同步时保持路径 `internal/render/templates/vm/`。
+- API 兼容：在线模式必须保持 `/tool/gen/*` 与 `/generator/dataSourceConfigurations/*` 路径及 `r_code`/`r_page`/`r_rows` 响应外层。
+- **完全独立**：在线 UI 来自本仓库 `web/`，内嵌于 `internal/webui/dist`；禁止依赖 kernel-ui 或内核单体。
+- SQLite 为生成器自有元库；业务库连接仅通过 `t_data_source_configurations` 读取，不写回业务库。
+- 新增数据库类型时在 `internal/metadata` 扩展 Reader，并在 `gen.TemplateList` 选择对应 sql.vm。

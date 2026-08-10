@@ -1,0 +1,54 @@
+package {{.PackageName}}.domain;
+
+{{- $isTenant := false -}}
+{{- range .Columns -}}
+{{- if eq .JavaField "tenantCode" -}}{{$isTenant = true}}{{- end -}}
+{{- end -}}
+{{- if $isTenant }}
+import core.tenant.pub.mgl.biz.kernel.TenantEntity;
+{{- end }}
+import com.baomidou.mybatisplus.annotation.*;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+{{- range .ImportList }}
+import {{.}};
+{{- end }}
+import pub.mgl.kernel.mybatis.core.domain.BaseEntity;
+import java.io.Serial;
+
+/**
+ * {{.FunctionName}}对象 {{.TableName}}
+ *
+ * @author hotpot i@mgl.ee 1741312482067
+ * @date {{.Datetime}}
+ */
+{{- $entity := "BaseEntity" -}}
+{{- if $isTenant -}}{{$entity = "TenantEntity"}}{{- end }}
+@Data
+@EqualsAndHashCode(callSuper = true)
+@TableName("{{.TableName}}")
+public class {{.ClassName}} extends {{$entity}} {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+{{range .Columns}}
+{{if not (isSuperColumn $.Table .JavaField) }}
+    /**
+     * {{.ColumnComment}}
+     */
+{{- if eq .JavaField "delFlag" }}
+    @TableLogic
+{{- end }}
+{{- if eq .JavaField "version" }}
+    @Version
+{{- end }}
+{{- if .Pk }}
+    @TableId(value = "{{.ColumnName}}")
+{{- end }}
+    private {{.JavaType}} {{.JavaField}};
+
+{{end}}
+{{end}}
+
+}
